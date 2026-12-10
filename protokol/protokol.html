@@ -1,0 +1,61 @@
+﻿<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><title>OMO1 Ú6 – Protokol ověření – Teriyaki Boyz</title>
+<style>
+@page { size: A4; margin: 12mm 13mm; }
+body { font: 8.6pt/1.32 "Segoe UI", Arial, sans-serif; color:#111; margin:0; }
+h1 { font-size: 12.5pt; margin: 0 0 2pt; } h2 { font-size: 9.8pt; margin: 7pt 0 2.5pt; border-bottom: 1px solid #bbb; padding-bottom: 1pt; }
+p { margin: 2pt 0; } ul, ol { margin: 2pt 0; padding-left: 13pt; } li { margin: 0.6pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 2pt 0; } th, td { border: 1px solid #bbb; padding: 1.6pt 3pt; vertical-align: top; text-align: left; }
+th { background: #eee; } .meta { color:#444; } .ok { color:#0a7a3a; font-weight:600; } code { font-size: 8pt; }
+.prompt { background:#f4f4f4; border-left:3px solid #999; padding:2pt 5pt; margin:2pt 0; font-style: italic; }
+</style></head><body>
+<h1>OMO1 – Ú6 Ověření procesu prototypem / AI návrhem · Teriyaki Boyz</h1>
+<p class="meta">Tým: <b>Marek Bulíček, Jakub Plecháč</b> · Proces: „Zpracování a realizace zakázky na custom polep – TO-BE“ · Vstup: analytické zadání Ú5<br>
+Repozitář: <b>[ODKAZ NA GITHUB]</b> · Spuštění online (GitHub Pages): <b>[ODKAZ NA PAGES]</b> · Technologie: statická webová aplikace (HTML + JavaScript), testy v Node.js</p>
+
+<h2>1 Které kroky TO-BE procesu prototyp pokrývá</h2>
+<p>Prototyp pokrývá <b>všech 17 úkolů</b> TO-BE modelu, všechny brány a oba koncové stavy. Stav zakázky je řízen stavovým automatem přesně podle Ú5 kap. 7.3 (17 stavů); nepovolený přechod aplikace odmítne a každý přechod zapíše do historie (Událost).</p>
+<table>
+<tr><th style="width:27%">Část procesu (úkoly TO-BE)</th><th>Jak je pokryta v aplikaci</th></tr>
+<tr><td>Start_Form, Validate_Form, GW_Valid, Request_Supplement, Receive_Supplement</td><td>Veřejný formulář (10 polí, přílohy), automatická kontrola všech pravidel FR-02 najednou, e-mail se seznamem chyb a odkazem na doplnění, doplnění ke stejné zakázce a nová kontrola; rastrové logo = jen upozornění.</td></tr>
+<tr><td>Triage, GW_Accept, Reject_Order</td><td>Fronta manažera, triáž (rozsah, termín, kapacita, cena, designer), odmítnutí se zdůvodněním ≥ 20 znaků a e-mailem zákazníkovi.</td></tr>
+<tr><td>Create_Design, Send_Preview, Receive_Feedback, GW_Approved, GW_Free_Revisions, Revise_Design</td><td>Designer nahraje náhled → manažer odešle (nové kolo) → zákazník přes odkaz pošle jednu konsolidovanou zpětnou vazbu (jen 1× za kolo). Limit 2 bezplatných revizí je v nastavení.</td></tr>
+<tr><td>Offer_Paid_Revision, Receive_Revision_Decision, GW_Revision_Accepted, Invoice_Revision</td><td>Nabídka s cenou → souhlas (doplatková faktura, lhůta 7 dní) / nesouhlas (zrušení).</td></tr>
+<tr><td>Invoice, Payment_Received, Payment_Due, Reminder, Reminder_Deadline, Cancel_Notice</td><td>Automatická faktura s platebním odkazem (VS = číslo faktury), párování platby podle VS a částky, upomínka po splatnosti P7D, zrušení po P3D, oznámení zákazníkovi.</td></tr>
+<tr><td>Final_Export, Deliver, End_Success / End_Cancel</td><td>Export dostupný až po platbě, povinné „Soubory zkontrolovány“, odeslání finálních souborů → DOKONCENA. Neúspěšné konce ODMITNUTA / ZRUSENA s kódem důvodu.</td></tr>
+</table>
+<p><b>Simulováno</b> (Ú5, P-01): e-mail (stránka Schránka), platební brána a banka (simulátor notifikací), plánovač lhůt (tlačítka +1/+3/+7 dní posouvají čas), databáze (localStorage). Navíc: přehled zakázek s filtrem, historie stavů, report 4 metrik TO-BE, nastavení lhůt a limitu revizí (role Správce).</p>
+
+<h2>2 Testovací scénáře</h2>
+<table>
+<tr><th style="width:17%">Scénář</th><th>Kroky</th><th style="width:31%">Očekávaný výsledek</th><th style="width:7%">Výsledek</th></tr>
+<tr><td><b>Happy path</b></td><td>Zákazník odešle úplnou poptávku → manažer provede triáž (2 500 Kč, designer) → designer nahraje náhled → manažer odešle náhled → zákazník „Schvaluji návrh“ → zaplatí fakturu → designer nahraje finální soubory a zaškrtne kontrolu → manažer odešle soubory.</td><td>Stavy NOVA → K_TRIAZI → V_NAVRHU → NAHLED_K_ODESLANI → CEKA_NA_ZPETNOU_VAZBU → CEKA_NA_PLATBU → K_EXPORTU → K_ODESLANI → DOKONCENA; 9 záznamů v historii, faktura UHRAZENA, e-mail se soubory.</td><td class="ok">OK</td></tr>
+<tr><td><b>Výjimka A</b> – neúplná poptávka</td><td>Poptávka s HEX „#12GG00“, bez vizuální reference a s logem PNG → zákazník otevře odkaz z e-mailu a doplní.</td><td>CEKA_NA_DOPLNENI, 1 e-mail se 2 chybami; po doplnění stejná zakázka K_TRIAZI, 2 průchody kontrolou, upozornění „rastrové logo“.</td><td class="ok">OK</td></tr>
+<tr><td><b>Výjimka B</b> – nezaplacená faktura</td><td>Schválený návrh, faktura neuhrazena → +7 dní → +3 dny.</td><td>Po 7 dnech upomínka a PO_UPOMINCE; po dalších 3 dnech ZRUSENA (NEUHRAZENO_PO_UPOMINCE), oznámení, odkazy zákazníka neplatné (404).</td><td class="ok">OK</td></tr>
+<tr><td><b>Výjimka C</b> – limit revizí</td><td>3× „Mám připomínky“ → nabídka placené revize 500 Kč → souhlas → zaplacení doplatku.</td><td>1. a 2. kolo bezplatná revize; 3. kolo K_NABIDCE_PLACENE_REVIZE; doplatková faktura 500,00 Kč; po úhradě V_REVIZI (placená).</td><td class="ok">OK</td></tr>
+</table>
+<p>Happy path a výjimky A a B byly ručně proklikány v prohlížeči (Chrome, desktop i šířka 360 px bez vodorovného posuvníku). Všechny scénáře jsou navíc jako <b>9 automatických testů</b> (<code>npm test</code>, všechny prošly), které kontrolují 46 akceptačních kritérií z Ú5 (mj. AC-01, 03–12, 14–21, 23–41, 43–46, 53, 58, 60–61), včetně chybových stavů: neznámý VS a nižší částka → nespárovaná platba, opakovaná notifikace se ignoruje, designer bez oprávnění k triáži → 403, export před platbou → 409, soubor .exe / 30 MB odmítnut.</p>
+
+<h2>3 Použité AI nástroje a hlavní prompty</h2>
+<p><b>Claude Code</b> (agent pro programování od Anthropic, model Claude Opus 5.5) v desktopové aplikaci Claude. AI dostala jako podklad naše odevzdané soubory Ú1–Ú5 (popis procesu, AS-IS a TO-BE .bpmn, analýzu, průvodní zprávu, analytické zadání Ú5) a hodnocení vyučující. Hlavní prompty:</p>
+<div class="prompt">„Projdi všechny úkoly Ú1–Ú5, zkopíruj si nahrané soubory a všechna hodnocení od učitelky.“</div>
+<div class="prompt">„Použij tyhle všechny soubory a hodnocení pro zpracování úkolu Ú6.“ (AI si samo přečetlo zadání Ú6 a jako závazný zdroj použilo Ú5: stavy z kap. 7.3, požadavky FR/NFR a akceptační kritéria AC-01 až AC-61.)</div>
+<p>Postup: AI nejdřív napsalo procesní jádro (stavový automat + automatické kroky AUT-01 až AUT-07), potom testy podle AC, potom uživatelské rozhraní; výsledek se ověřoval testy a ručním průchodem v prohlížeči.</p>
+
+<h2>4 Co jsme po AI ověřovali, opravovali nebo odmítli</h2>
+<ul>
+<li><b>Ověřeno:</b> každý přechod stavů proti tabulce Ú5 7.3 (jádro jiné přechody nepovolí), výsledky testů proti AC, texty e-mailů a částky ve formátu „2 500,00 Kč“ (NFR-13), oprávnění rolí podle matice v Ú5 kap. 3.</li>
+<li><b>Opraveno:</b> (1) metrika „poptávky kompletní při prvním podání“ – první verze počítala jmenovatel chybně (vynechávala zakázky čekající na doplnění); opraveno a ověřeno AC-44 (10 zakázek, 9 napoprvé → 90 %). (2) Při chybě ve formuláři (např. chybí cena při triáži) se smazaly vyplněné hodnoty – nalezeno při ručním testu, opraveno. (3) Historie stavů ukazovala technická ID uživatelů místo jmen – opraveno.</li>
+<li><b>Vědomě zjednodušeno / odmítnuto:</b> bez serveru proto bez bcrypt hashování (demo účty, heslo se porovnává jako SHA-256 hash), data v localStorage místo databáze, soubory se ukládají jen jako metadata (náhledy do 800 kB i jako obrázek), neimplementováno opakované odeslání e-mailu (NFR-09), anonymizace (NFR-08) a zátěžový test (NFR-01). Tvorba grafiky a 3D renderů je mimo rozsah (Ú5 kap. 1).</li>
+</ul>
+
+<h2>5 Zjištěné nesoulady mezi procesem a aplikací</h2>
+<ol>
+<li><b>Implicitní sloučení</b> (Validate_Form, Send_Preview, Revise_Design, Final_Export, Cancel_Notice): v aplikaci funguje jako XOR merge – zakázka je vždy v jednom stavu. Do modelu je potřeba doplnit slučující brány.</li>
+<li><b>Nepřipojené prvky</b> „Vyčkat 3 dny na úhradu“ a „Platba přijata po upomínce?“ aplikace nepotřebuje – stejnou logiku pokrývá připojená větev s časovačem P3D. Z modelu je smažeme.</li>
+<li><b>Chybí časovač u „Přijmout doplněné údaje“:</b> neúplná poptávka může v aplikaci čekat na doplnění donekonečna. Navrhujeme doplnit do TO-BE lhůtu (např. P7D) a zrušení.</li>
+<li><b>Vratné smyčky nejsou v modelu:</b> manažer v aplikaci potřebuje vrátit náhled designerovi a vrátit chybné finální soubory k exportu (UC-03 A1, UC-08 A1) – v TO-BE chybí.</li>
+<li><b>Nespárované platby</b> (neznámý VS, nižší částka) a jejich ruční přiřazení manažerem v modelu nejsou; aplikace je potřebuje.</li>
+<li>„Odeslat oznámení o zrušení zakázky“ leží v dráze Manažer, ale aplikace ho odesílá automaticky systém. Koncová událost „Zakázka zrušena / odmítnuta“ spojuje dva případy, aplikace je rozlišuje (ODMITNUTA / ZRUSENA s kódem důvodu). Cena placené revize nemá v procesu zdroj (ceník) – zadává ji manažer ručně.</li>
+</ol>
+</body></html>
