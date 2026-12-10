@@ -3,21 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Teriyaki Boyz – zakázky na custom polep (prototyp Ú6)</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>Teriyaki Boyz – zakázky na custom polep (prototyp v2, React)</title>
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="#/">Teriyaki Boyz <small>custom polepy · prototyp</small></a>
-    <nav id="nav"></nav>
-    <div class="clock">
-      <span title="Simulovaný čas pro ověření lhůt P7D / P3D">🕒 <b id="now"></b></span>
-      <button data-shift="1">+1 den</button><button data-shift="3">+3 dny</button><button data-shift="7">+7 dní</button>
-    </div>
-  </header>
-  <main id="app"></main>
-  <footer>OMO1 · Ú6 prototyp k TO-BE procesu „Zpracování a realizace zakázky na custom polep“ · e-mail a platební brána jsou simulované (Ú5, P-01) · data jsou jen ve vašem prohlížeči
-    · <button id="seed" class="link">Nahrát ukázková data</button> · <button id="reset" class="link">Smazat data</button></footer>
-  <script type="module" src="js/app.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

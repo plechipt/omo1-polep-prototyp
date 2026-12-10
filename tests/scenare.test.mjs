@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
-import * as E from '../js/engine.js';
+import * as E from '../src/engine.js';
 
 const NOW = Date.parse('2026-12-10T09:00:00Z');
 const soubor = (name, size = 200_000) => ({ name, size });
